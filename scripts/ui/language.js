@@ -3,6 +3,23 @@
 let language="en";
 const words=new Map();
 for(const entry of `
+Gross · map orders and payments visually|Brut · associer commandes et versements|الإجمالي · تعيين الطلبات والدفعات
+Choose orders and gross payments. Map both tabs, enter the currency and preview.|Choisissez les commandes et les versements bruts. Associez les deux onglets, puis indiquez la devise et prévisualisez.|اختر الطلبات والدفعات الإجمالية. عيّن أعمدة الملفين وأدخل العملة ثم اعرض المعاينة.
+Still needed|Champs manquants|الحقول الناقصة
+UTF-16 with BOM|UTF-16 avec BOM|UTF-16 مع BOM
+Space|Espace|مسافة
+Non-breaking space|Espace insécable|مسافة غير قابلة للكسر
+Narrow non-breaking space|Espace fine insécable|مسافة ضيقة غير قابلة للكسر
+Assign the payment ID and order ID separately. Ignore only unrelated columns.|Distinguez les identifiants du versement et de la commande. Ignorez uniquement les colonnes sans rapport.|عيّن معرّف الدفعة ومعرّف الطلب كلًا على حدة. تجاهل الأعمدة غير المرتبطة فقط.
+First 10 accepted rows per file. Check IDs and amounts against the originals.|10 premières lignes acceptées par fichier. Vérifiez les identifiants et montants sur les originaux.|أول ١٠ صفوف مقبولة لكل ملف. قارن المعرّفات والمبالغ بالأصول.
+Rejected|Rejetées|المرفوضة
+Ignored columns|Colonnes ignorées|الأعمدة المتجاهلة
+Ignored columns are excluded. Check for missing financial evidence.|Les colonnes ignorées sont exclues. Vérifiez qu’aucune donnée financière ne manque.|تُستبعد الأعمدة المتجاهلة. تأكد من عدم فقدان أدلة مالية.
+Line|Ligne|السطر
+I confirm gross payments before fees, the same period and the displayed currency.|Je confirme les versements bruts avant frais, la même période et la devise affichée.|أؤكد أن الدفعات إجمالية قبل الرسوم ولنفس الفترة وبالعملة المعروضة.
+Confirm and audit gross payments|Confirmer et vérifier les versements bruts|أكّد وراجع الدفعات الإجمالية
+Private mapping includes headings and status labels. Reuse in Gross with mapping JSON.|Le fichier privé contient les en-têtes et états. Réutilisez-le avec le mode brut JSON.|يتضمن الملف الخاص العناوين والحالات. استخدمه مع وضع الإجمالي JSON.
+No audit released. Check both files, IDs, amounts and status meanings.|Aucun bilan. Vérifiez les deux fichiers, les identifiants, les montants et les états.|لم يصدر تدقيق. راجع الملفين والمعرّفات والمبالغ ومعاني الحالات.
 Review courier payments|Vérifier les versements du transporteur|مراجعة دفعات شركة التوصيل
 Compare cash-on-delivery records on this computer.|Comparez les encaissements à la livraison sur cet ordinateur.|قارن سجلات الدفع عند الاستلام على هذا الجهاز.
 Try a net example|Essayer un exemple de règlement|جرّب مثالاً للتسوية

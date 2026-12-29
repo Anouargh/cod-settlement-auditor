@@ -16,6 +16,46 @@ class MappingError(ValueError):
     """Only fixed, safe messages may cross the browser boundary."""
 
 
+ENCODINGS = ("utf-8-sig", "utf-16", "cp1252", "cp1256")
+GROUPS = ("none", ".", ",", " ", "\u00a0", "\u202f")
+
+
+def decode_csv(data, encoding):
+    if encoding not in ENCODINGS:
+        raise MappingError("Unsupported encoding. Select a listed format.")
+    if data.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
+        raise MappingError("UTF-32 is unsupported. Export UTF-8 or UTF-16 with BOM.")
+    if encoding == "utf-16" and not data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        raise MappingError("UTF-16 requires a byte order mark (BOM). Check the export.")
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")) and encoding != "utf-16":
+        raise MappingError("UTF-16 BOM found. Select UTF-16 with BOM.")
+    if data.startswith(b"\xef\xbb\xbf") and encoding != "utf-8-sig":
+        raise MappingError("UTF-8 BOM found. Select UTF-8 / BOM.")
+    try:
+        text = data.decode(encoding)
+    except UnicodeError:
+        raise MappingError("Source decoding failed. Verify encoding and file integrity.") from None
+    if "\x00" in text or "\ufeff" in text or "\ufffe" in text:
+        raise MappingError("Unexpected NUL or BOM. Check encoding and export one file.")
+    return text
+
+
+def money(value, spec):
+    decimal, group = spec["decimal"], spec.get("grouping", "none")
+    whole, sep, fraction = value.partition(decimal)
+    if group != "none" and group in whole:
+        # Require cents on grouped amounts so a lone separator cannot mean two things.
+        pattern = r"[1-9][0-9]{0,2}(?:" + re.escape(group) + r"[0-9]{3}){1,3}"
+        if not re.fullmatch(pattern, whole) or not re.fullmatch("[0-9]{2}", fraction):
+            raise ValueError
+        whole = whole.replace(group, "")
+    if not re.fullmatch("[0-9]{1,12}", whole):
+        raise ValueError
+    if sep and not re.fullmatch("[0-9]{1,2}", fraction):
+        raise ValueError
+    return audit.cents(whole + ("." + fraction if sep else ""))
+
+
 def unique_object(pairs):
     obj = dict(pairs)
     if len(obj) != len(pairs):
@@ -55,18 +95,25 @@ def validate(config):
     for name, fields in [("orders", audit.ORDER_FIELDS), ("remittances", audit.PAY_FIELDS)]:
         spec = config[name]
         keys = ["delimiter", "decimal", "columns"]
-        if isinstance(spec, dict) and "encoding" in spec:
-            keys.append("encoding")
+        if isinstance(spec, dict):
+            keys.extend(k for k in ("encoding", "grouping", "ignore") if k in spec)
         require_keys(spec, keys)
-        if spec.get("encoding", "utf-8-sig") not in ("utf-8-sig", "cp1252", "cp1256"):
-            raise MappingError(f"{name}: unsupported encoding. Choose utf-8-sig, cp1252 or cp1256.")
+        if spec.get("encoding", "utf-8-sig") not in ENCODINGS:
+            raise MappingError(f"{name}: unsupported encoding. Choose utf-8-sig, utf-16, cp1252 or cp1256.")
         if spec["delimiter"] not in (",", ";", "\t"):
             raise MappingError(f"{name}: unsupported delimiter. Choose comma, semicolon or tab.")
         if spec["decimal"] not in (".", ","):
             raise MappingError(f"{name}: unsupported decimal. Choose dot or comma.")
+        group = spec.get("grouping", "none")
+        if group not in GROUPS or group == spec["decimal"]:
+            raise MappingError(f"{name}: choose a valid grouping distinct from decimal.")
         columns = spec["columns"]
         require_keys(columns, fields)
-        if not all(map(label, columns.values())) or len(set(columns.values())) != len(fields):
+        ignore = spec.get("ignore", [])
+        if not isinstance(ignore, list):
+            raise MappingError("Expected an explicit list of ignored headings.")
+        labels = list(columns.values()) + ignore
+        if not all(map(label, labels)) or len(set(labels)) != len(labels):
             raise ValueError(f"{name}: expected distinct nonempty column names")
 
 
@@ -75,13 +122,11 @@ def stage(path, target, spec, fields, statuses):
     role = "orders" if statuses is not None else "remittances"
     encoding = spec.get("encoding", "utf-8-sig")
     try:
-        if encoding != "utf-8-sig" and data.startswith(b"\xef\xbb\xbf"):
-            raise MappingError(f"{role}: UTF-8 BOM conflicts with selected encoding.")
-        reader = csv.reader(io.StringIO(data.decode(encoding), newline=""),
+        reader = csv.reader(io.StringIO(decode_csv(data, encoding), newline=""),
                             delimiter=spec["delimiter"], strict=True)
         header = next(reader, [])
-    except UnicodeDecodeError:
-        raise MappingError(f"{role}: decoding failed. Verify source encoding.") from None
+    except MappingError as exc:
+        raise MappingError(f"{role}: {exc}") from None
     except csv.Error:
         raise MappingError(f"{role}: malformed header. Check quoting.") from None
     if not header or not all(map(label, header)) or any('"' in h for h in header):
@@ -94,6 +139,11 @@ def stage(path, target, spec, fields, statuses):
     extra = len(set(header) - set(spec["columns"].values()))
     if missing:
         raise MappingError(f"{role}: missing {len(missing)} configured headers, {extra} extra. Check mapping.")
+    if "ignore" in spec:
+        expected = set(spec["columns"].values()) | set(spec["ignore"])
+        if expected != set(header):
+            raise MappingError(f"{role}: missing {len(expected-set(header))} headers, "
+                               f"{len(set(header)-expected)} extra. Check ignored columns.")
     indices = [header.index(spec["columns"][field]) for field in fields]
     records = []
     with target.open("x", encoding="utf-8", newline="") as stream:
@@ -113,10 +163,8 @@ def stage(path, target, spec, fields, statuses):
                 other = statuses.get(other, "")
             elif not audit.ID.fullmatch(other):
                 other = ""
-            if spec["decimal"] == ",":
-                amount = "" if "." in amount else amount.replace(",", ".")
             try:
-                amount = audit.money(audit.cents(amount))
+                amount = audit.money(money(amount, spec))
             except ValueError:
                 amount = ""
             if not re.fullmatch("[A-Z]{3}", currency):
@@ -156,6 +204,9 @@ def run(args):
             if source["ignored_extra_columns"]:
                 print(f"{name}: {source['ignored_extra_columns']} extra columns ignored. Check mapping.",
                       file=sys.stderr)
+        # Bind the exact original configuration by hash, omit ignored labels.
+        for role in sources:
+            config[role].pop("ignore", None)
         result = dict(status=report["status"], review=report["review"], mapping=config, sources=sources,
                       mapping_sha256=hashlib.sha256(mapping).hexdigest(),
                       preview_audit=report, preview_ledger=ledger)

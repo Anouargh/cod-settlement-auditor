@@ -42,14 +42,36 @@ def attachment(item):
 def inspect_csv(item):
     """Return headers or explicitly selected categorical values, never sample rows."""
     encoding, delimiter = item["encoding"], item["delimiter"]
-    if encoding not in ("utf-8-sig", "cp1252", "cp1256") or delimiter not in (",", ";", "\t"):
+    if encoding not in map_cod.ENCODINGS or delimiter not in (",", ";", "\t"):
         raise workbook.InputError("Choose an encoding and delimiter.")
-    reader = csv.reader(io.StringIO(attachment(item).decode(encoding), newline=""),
+    gross = item.get("gross") is True
+    raw = attachment(item)
+    if item["type"] == "xlsx":
+        sheet = item.get("sheet")
+        if not gross or not sheet or encoding != "utf-8-sig" or delimiter != ",":
+            raise workbook.InputError("Choose a visible sheet for gross mapping.")
+        requested = item.get("categories", {})
+        index = requested.get("status", -1)
+        if type(index) is not int or index < -1 or set(requested) - {"status"}:
+            raise workbook.InputError("Select a valid status column.")
+        raw, _ = workbook.read(raw, "orders", sheet, inspect_status=index)
+    elif item["type"] != "csv":
+        raise workbook.InputError("Choose CSV or TSV.")
+    reader = csv.reader(io.StringIO(map_cod.decode_csv(raw, encoding), newline=""),
                         delimiter=delimiter, strict=True)
-    names = next(reader, [])
-    if (not 5 <= len(names) <= 80 or len(set(names)) != len(names)
-            or any(not map_cod.label(n) or len(n) > 100 for n in names)):
-        raise workbook.InputError("Check delimiter and headers. Use 5–80 unique, short column names.")
+    try:
+        names = next(reader, [])
+    except csv.Error:
+        raise workbook.InputError("Malformed header. Check quoting.") from None
+    minimum = 4 if gross else 5
+    if len(names) == 1:
+        raise workbook.InputError("Only one column found. Check the delimiter.")
+    if len(set(names)) != len(names):
+        raise workbook.InputError("Duplicate headers. Give each column a unique name.")
+    if len(names) < minimum:
+        raise workbook.InputError(f"Missing columns. At least {minimum} are required.")
+    if len(names) > 80 or any(not map_cod.label(n) or len(n) > 100 for n in names):
+        raise workbook.InputError("Use up to 80 nonempty headers of at most 100 characters.")
     if "categories" not in item:
         return {"headers": names}
     columns = item["categories"]
@@ -88,11 +110,57 @@ def convert(item, role, mode, spec=None):
     return raw, info
 
 
+def gross_result(data, reports):
+    """For the visual workflow release balances only after a matching preview."""
+    raw = json.loads(reports["preview.json"])
+    audit = raw["preview_audit"]
+    ready = raw["review"]["inputs_complete"]
+    issues = [{k: v for k, v in issue.items() if k != "amount"} for issue in audit["issues"]]
+    preview = {"currency": data["currency"], "sources": {}, "issues": issues}
+    for role, source in raw["sources"].items():
+        ready = ready and source["input_rows"] > 0
+        accepted = audit["inputs"][role]["accepted_sources"]
+        rows, rejected = [], []
+        for rec in source["records"]:
+            key = rec.get("accepted_id")
+            if key is not None:
+                entry = accepted[key]
+                rows.append(dict(source_end_line=rec["source_end_line"], preview_line=rec["preview_line"], id=key,
+                                 amount=entry["amount"], **{k: entry[k] for k in
+                                 ("status", "order_id") if k in entry}))
+            else:
+                rejected.append(dict(source_end_line=rec["source_end_line"], preview_line=rec["preview_line"]))
+        preview["sources"][role] = dict(rows=rows, ignored=source["ignored_extra_columns"],
+                                         rejected=source["rejected_rows"], rejected_references=rejected)
+        for issue in issues:
+            if issue["source"] != role:
+                continue
+            if "line" in issue:
+                issue["source_end_line"] = source["records"][issue["line"] - 2]["source_end_line"]
+            if "lines" in issue:
+                issue["source_end_lines"] = [source["records"][n - 2]["source_end_line"]
+                                             for n in issue["lines"]]
+    preview["status"] = "ready_for_review" if ready else "blocked"
+    if ready:
+        # sources.json binds raw bytes, sheets, converted CSVs and mapping bytes.
+        payload = reports["sources.json"] + json.dumps(preview, sort_keys=True)
+        digest = hashlib.sha256(payload.encode()).hexdigest()
+        if data.get("confirm") is not None:
+            if data.get("confirmed") is not True or data["confirm"] != digest:
+                raise workbook.InputError("Preview expired. Review and confirm the exact files again.")
+            return {"report": "preview.json", "reports": reports}
+        preview["confirmation"] = digest
+    return {"report": "gross-preview.json", "reports": {
+        "gross-preview.json": json.dumps(preview, indent=2),
+        "sources.json": reports["sources.json"]}}
+
+
 def run(data, folder):
-    mode = data["mode"]
+    visual_gross = data["mode"] == "grossWizard"
+    mode = "mapped" if visual_gross else data["mode"]
     script, roles, report = MODES[mode]
     currency = data["currency"]
-    if not re.fullmatch("[A-Z]{3}", currency) or data["confirmed"] is not True:
+    if not re.fullmatch("[A-Z]{3}", currency) or (not visual_gross and data["confirmed"] is not True):
         raise workbook.InputError("Confirm the basis and enter a three-letter currency.")
     if set(data["files"]) != set(roles):
         raise workbook.InputError("Supply exactly the required files.")
@@ -113,6 +181,8 @@ def run(data, folder):
                 raise workbook.InputError("Mapping JSON exceeds 64 KiB.")
             cfg = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=map_cod.unique_object)
             map_cod.validate(cfg)
+            if visual_gross and any("ignore" not in cfg[r] for r in ("orders", "remittances")):
+                raise workbook.InputError("Assign or explicitly ignore every column.")
             if cfg["currency"] != currency:
                 raise workbook.InputError("Mapping currency differs from your declaration.")
         path = folder / role
@@ -149,6 +219,8 @@ def run(data, folder):
         raise workbook.InputError("Report exceeds 16 MiB. Use the command line.")
     reports = {p.name: p.read_bytes().decode("utf-8") for p in out.iterdir()}
     reports["sources.json"] = json.dumps(lineage, indent=2)
+    if visual_gross:
+        return gross_result(data, reports)
     if "settlement.json" in reports:
         report = "settlement.json"
     return {"report": report, "reports": reports}
@@ -208,6 +280,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise workbook.InputError("Choose CSV or TSV for this check.")
                 try:
                     result = readiness.inspect(attachment(data), data["encoding"], data["delimiter"])
+                except map_cod.MappingError:
+                    raise
                 except (ValueError, csv.Error):
                     raise workbook.InputError("Check encoding, delimiter, unique headers and CSV limits.") from None
             elif self.path == "/inspect":

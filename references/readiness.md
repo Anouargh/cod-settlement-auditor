@@ -1,6 +1,6 @@
 # One-file evidence check
 
-Select **Check one CSV · what else do I need?** in the [local interface](../README.md#open-the-local-interface). Choose a trusted CSV or TSV, its encoding and delimiter. Run **Check evidence** and download the private checklist. The bundled [waybill example](../fixtures/readiness/waybills.csv) uses UTF-8 and a comma.
+Select **Check one CSV · what else do I need?** in the [local interface](../README.md#open-the-local-interface). Choose a trusted CSV or TSV, its encoding and delimiter. For Excel Unicode Text select UTF-16 with BOM and the actual delimiter. Run **Check evidence** and download the private checklist. The bundled [waybill example](../fixtures/readiness/waybills.csv) uses UTF-8 and a comma.
 
 Or run this from the project folder:
 

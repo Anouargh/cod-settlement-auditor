@@ -6,3 +6,10 @@
 - Development Chromium checks exercised the three language settings, local launcher, localized CSV, Excel, stale confirmation, privacy and mobile width. Independent reviewer additionally checked UI logic and static launchers. Windows/macOS execution and real merchant compatibility remain unverified.
 - No real customer data, bank-payment verification, general PDF support or native installer.
 - See [reproducible checks](REVIEW.md) and [historical public releases](https://github.com/Anouargh/csv-audit-cleaner/releases).
+
+## v1.1 Beta validation
+
+- Exact reviewed executable candidate: `3c4697528a05e0e160686fb3fbe3b9b933853127`. All 78 original candidate archive members matched SHA-256.
+- 164/164 tests passed in both implementation and independent review with no skips; the coordinator reran the same suite successfully. Five additional independent adverse test groups passed.
+- Synthetic browser evidence from the implementation: English CSV, French XLSX, Arabic UTF-16 tab export at mobile width. Independent HTTP tests and screenshots passed; independent graphical browser unavailable.
+- No actual carrier exports or bank records verified; Windows/macOS execution and hosted CI for this candidate not yet tested. Python 3.10+ is required.

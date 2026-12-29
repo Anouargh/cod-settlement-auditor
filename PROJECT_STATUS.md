@@ -1,3 +1,3 @@
-# COD Settlement Auditor v1.0 Beta
+# COD Settlement Auditor · v1.1 Beta
 
-See [review checklist](docs/REVIEW.md), [provenance](docs/PROVENANCE.md) and [engineering validation](docs/PROJECT_STATUS.md). Earlier public versions remain in [CSV Audit Cleaner](https://github.com/Anouargh/csv-audit-cleaner). No carrier or bank-payment verification is claimed.
+See [review checklist](docs/REVIEW.md), [provenance](docs/PROVENANCE.md) and [engineering validation](docs/PROJECT_STATUS.md). Earlier public v1.0 Beta remains preserved. No carrier or bank-payment verification is claimed.

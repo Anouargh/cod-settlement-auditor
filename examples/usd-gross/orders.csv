@@ -1,0 +1,4 @@
+Order number;Delivery;Order value;Currency;Note
+00041;Received;1 234,56;USD;Synthetic
+00042;Received;85,44;USD;Sample
+00043;Declined;45,00;USD;Example

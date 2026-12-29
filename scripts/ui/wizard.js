@@ -14,7 +14,7 @@ const wizard = (() => {
   const names = {order_id:"Order ID", event_id:"Event ID", batch_id:"Batch ID", payout_id:"Payment ID",
     status:"Status", amount:"Amount", currency:"Currency", period:"Month", kind:"Movement type",
     collection:"Gross collection", eligible_fee:"Eligible fee", courier_paid_refund:"Courier-paid refund"};
-  const roles = Object.keys(fields);
+  let gross=false, roles=[];
   let editors = {};
   function choice(parent,title,options,id) {
     const label=add(parent,"label");
@@ -34,9 +34,9 @@ const wizard = (() => {
   function editor(role,panel,tab) {
     const controls=add(panel,"div",undefined,"choices");
     const options={
-      encoding:{"utf-8-sig":"UTF-8 / BOM",cp1252:"Windows-1252",cp1256:"Windows-1256"},
+      encoding:{"utf-8-sig":"UTF-8 / BOM","utf-16":"UTF-16 with BOM",cp1252:"Windows-1252",cp1256:"Windows-1256"},
       delimiter:{",":"Comma",";":"Semicolon","\t":"Tab"},
-      decimal:{".":"Dot",",":"Comma"},grouping:{none:"None",".":"Dot",",":"Comma"}
+      decimal:{".":"Dot",",":"Comma"},grouping:{none:"None",".":"Dot",",":"Comma"," ":"Space","\u00a0":"Non-breaking space","\u202f":"Narrow non-breaking space"}
     };
     if (role==="lines") options.layout={long:"One row per movement",wide:"One row per shipment"};
     const settings={};
@@ -63,9 +63,16 @@ const wizard = (() => {
     }
     controls.onchange=()=>invalidate(true);
     columns.onchange=()=>invalidate(false);
+    function excel() {
+      return gross && /\.xlsx$/i.test($(role).files[0]?.name || "");
+    }
     function spec() {
       const result={};
       for (const [key,control] of Object.entries(settings)) {
+        if (excel() && ["encoding","delimiter"].includes(key)) {
+          result[key]=key==="encoding"?"utf-8-sig":",";
+          continue;
+        }
         if (!control.value) throw Error("Choose each file convention and layout.");
         if (key!=="layout" || control.value==="wide") result[key]=control.value;
       }
@@ -73,6 +80,7 @@ const wizard = (() => {
       return result;
     }
     function required() {
+      if (gross) return [role==="orders"?"order_id":"event_id",role==="orders"?"status":"order_id","amount","currency"];
       if (role!=="lines") return fields[role];
       return fields.lines.concat(settings.layout.value==="wide"?Object.keys(categories.kind):["kind","amount"]);
     }
@@ -88,7 +96,7 @@ const wizard = (() => {
         }
       });
       const missing=required().filter(k=>!Object.hasOwn(result.columns,k));
-      if (missing.length) throw Error("Still needed: "+missing.map(k=>names[k]).join(", "));
+      if (missing.length) throw Error(tr("Still needed")+" · "+missing.map(k=>tr(names[k])).join(", "));
       return result;
     }
     async function load(meanings) {
@@ -96,9 +104,10 @@ const wizard = (() => {
       const request=generation;
       try {
         const file=$(role).files[0];
-        if (!file || !/\.(csv|tsv)$/i.test(file.name)) throw Error("Select the matching CSV or TSV file first.");
+        if (!file || (!excel() && !/\.(csv|tsv|txt)$/i.test(file.name))) throw Error("Select the matching CSV or TSV file first.");
         const {encoding,delimiter}=spec();
-        const data={encoding,delimiter};
+        const data={encoding,delimiter,gross,sheet:$(role+"Sheet")?.value};
+        if (excel() && !data.sheet) throw Error("Choose a visible worksheet explicitly.");
         if (meanings) {
           const selected=selection();
           data.categories={status:headers.indexOf(selected.columns.status)};
@@ -115,6 +124,15 @@ const wizard = (() => {
           const opts=required().map(k=>[k,names[k]]);
           opts.push(["ignore","Ignore · unrelated"]);
           assignments=headers.map((h,i)=>choice(grid,h,opts,role+"-field-"+i));
+          if (role==="remittances") {
+            add(columns,"p","Assign the payment ID and order ID separately. Ignore only unrelated columns.");
+            columns.onchange=()=>{
+              invalidate(false);
+              try { selection();tab.classList.add("done"); } catch { /* still editing */ }
+            };
+            assignments[0].focus();
+            return;
+          }
           add(columns,"p","Only ignore unrelated columns. The next step displays distinct labels from your selected status and movement columns.");
           action(columns,"Read selected labels",()=>load(true));
           assignments[0].focus();
@@ -135,13 +153,23 @@ const wizard = (() => {
           grid.querySelector("select").focus();
         }
       } catch(e) {
-        if (generation===request) info.textContent=tr(e.message);
+        if (generation===request) {
+          const explanation=language!=="en" && tr(e.message)===e.message ? guidance(e.message)+" " : "";
+          info.textContent=explanation+tr(e.message);
+        }
       }
     }
     return {
-      reset:()=>invalidate(true),
+      reset:()=>{
+        invalidate(true);
+        for (const key of ["encoding","delimiter"]) {
+          settings[key].parentElement.hidden=excel();
+          settings[key].value="";
+        }
+      },
       build:()=>{
         const result=selection();
+        if (role==="remittances") return result;
         if (!mappings) throw Error("Read the selected labels.");
         for (const [key,pairs] of Object.entries(mappings)) {
           if (pairs.some(([,el])=>!el.value)) throw Error("Choose a meaning for every label.");
@@ -151,7 +179,9 @@ const wizard = (() => {
       }
     };
   }
-  function init(active) {
+  function init(active,isGross) {
+    gross=isGross;
+    roles=gross?["orders","remittances"]:Object.keys(fields);
     const root=$("wizard");
     root.replaceChildren();
     root.hidden=!active;
@@ -165,7 +195,7 @@ const wizard = (() => {
       for (const panel of root.querySelectorAll("section")) panel.hidden=panel.dataset.role!==role;
     }
     roles.forEach((role,i)=>{
-      const tab=action(nav,(i+1)+" · "+tr(["Orders","Detail","Payouts"][i]),()=>show(role));
+      const tab=action(nav,(i+1)+" · "+tr(role==="remittances"?"Gross remittances":["Orders","Detail","Payouts"][i]),()=>show(role));
       tab.dataset.role=role;
       const panel=add(root,"section");
       panel.dataset.role=role;
@@ -179,13 +209,19 @@ const wizard = (() => {
       try { config[role]=editors[role].build(); }
       catch(e) { throw Error(tr(labels[role])+": "+tr(e.message)); }
     }
-    const file=new File([JSON.stringify(config,null,2)],"net-mapping.json");
+    if (gross) {
+      config.basis="gross_cod_principal";
+      config.currency=$("currency").value;
+      config.statuses=config.orders.status;
+      delete config.orders.status;
+    }
+    const file=new File([JSON.stringify(config,null,2)],gross?"gross-mapping.json":"net-mapping.json");
     if (file.size>65536) throw Error("Mapping exceeds 64 KiB.");
     return file;
   }
   function offerSave(root) {
     const file=build();
-    add(root,"p","Optional private mapping file includes source headers and status labels. Reuse in Net · CSV / XLSX with mapping JSON.");
+    add(root,"p",gross?"Private mapping includes headings and status labels. Reuse in Gross with mapping JSON.":"Optional private mapping file includes source headers and status labels. Reuse in Net · CSV / XLSX with mapping JSON.");
     action(root,"Save private mapping JSON",()=>{
       const link=document.createElement("a");
       link.href=URL.createObjectURL(file);

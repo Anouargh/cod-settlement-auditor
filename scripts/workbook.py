@@ -77,7 +77,7 @@ def preflight(raw):
                     raise InputError("Workbook exceeds 26 columns or has invalid coordinates.")
 
 
-def read(raw, role, sheet=None, spec=None):
+def read(raw, role, sheet=None, spec=None, *, inspect_status=None):
     try:
         import openpyxl
     except ImportError:
@@ -101,6 +101,10 @@ def read(raw, role, sheet=None, spec=None):
             root = ET.fromstring(archive.read(ws._worksheet_path))
         fields = {"orders": audit_cod.ORDER_FIELDS, "remittances": audit_cod.PAY_FIELDS,
                   **{k: v.split(",") for k, v in HEADERS.items()}}[role]
+        if inspect_status is not None:
+            # Read only headings (-1) or the explicitly selected text status.
+            # The full conversion repeats validation for all mapped columns.
+            spec = {"columns": {}, "delimiter": ","}
         if spec:
             if spec.get("encoding", "utf-8-sig") != "utf-8-sig":
                 raise InputError("For Excel use utf-8-sig in the mapping.")
@@ -119,6 +123,10 @@ def read(raw, role, sheet=None, spec=None):
             if "ignore" in spec and set(names) - set(columns) != set(spec["ignore"]):
                 raise InputError("Extra or missing headers. Check the ignored column list.")
             fields = [columns.get(n) for n in names]
+            if inspect_status is not None and inspect_status >= 0:
+                if inspect_status >= len(names):
+                    raise InputError("Select a valid status column.")
+                fields[inspect_status] = "status"
         money_fields = {"amount", "collection", "eligible_fee", "courier_paid_refund"}
         for column in root.iter(MAIN + "col"):
             first, last = int(column.get("min", "0")), int(column.get("max", "0"))
@@ -179,7 +187,12 @@ def read(raw, role, sheet=None, spec=None):
                         raise InputError(f"Row {count}: remove display rounding.")
                     if spec:
                         value = value.replace(".", spec["decimal"])
-                if not isinstance(value, str) or not value or len(value) > 1024 or not value.isprintable():
+                if spec and field in money_fields and count > 1 and isinstance(value, str):
+                    # Permit explicit non-breaking grouping in mapped text amounts.
+                    printable = value.replace("\u00a0", " ").replace("\u202f", " ").isprintable()
+                else:
+                    printable = isinstance(value, str) and value.isprintable()
+                if not printable or not value or len(value) > 1024:
                     raise InputError(f"Row {count}: use nonempty single-line text.")
                 if not spec and count > 1 and field == "amount" and not audit_cod.AMOUNT.fullmatch(value):
                     raise InputError(f"Row {count}: invalid amount.")

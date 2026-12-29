@@ -1,3 +1,12 @@
+# v1.1.0-beta · Gross visual mapping
+
+- Visually map orders and gross remittances from CSV/TSV, BOM-marked UTF-16 text, and supported values-only Excel files without handwriting JSON. Review mapped rows and confirm exact input files before comparing.
+- Strict explicit ordinary/nonbreaking/narrow nonbreaking space grouping, decimal settings and UTF-16 BOM diagnostics.
+- Named downloadable source package and [USD quick-start](QUICKSTART.md); Python 3.10+ required.
+- 164/164 synthetic tests and five additional independent adverse groups passed. Windows/macOS execution, real carrier compatibility and bank-payment verification remain unverified.
+
+---
+
 # v1.0.0-beta · COD Settlement Auditor
 
 The first release under the new name consolidates the earlier CSV Audit Cleaner beta work. It adds explicit Windows CSV encodings, values-only custom Excel imports using reviewed JSON mappings, independent evidence/completeness and monetary-difference flags, a trilingual local interface and local launchers.

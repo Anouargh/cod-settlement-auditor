@@ -34,10 +34,10 @@ def validate(config):
         if role == "lines":
             keys.append("layout" if wide else "kind")
         map_cod.require_keys(spec, keys)
-        if (spec["encoding"] not in ("utf-8-sig", "cp1252", "cp1256")
+        if (spec["encoding"] not in map_cod.ENCODINGS
                 or spec["delimiter"] not in (",", ";", "\t")
                 or spec["decimal"] not in (".", ",")
-                or spec["grouping"] not in ("none", ".", ",")
+                or spec["grouping"] not in map_cod.GROUPS
                 or spec["grouping"] == spec["decimal"]):
             raise ValueError
         columns = spec["columns"]
@@ -59,20 +59,7 @@ def validate(config):
                 raise ValueError
 
 
-def money(value, spec):
-    decimal, group = spec["decimal"], spec["grouping"]
-    whole, sep, fraction = value.partition(decimal)
-    if group != "none" and group in whole:
-        # Require cents on grouped amounts so a lone separator cannot mean two things.
-        pattern = r"[1-9][0-9]{0,2}(?:" + re.escape(group) + r"[0-9]{3}){1,3}"
-        if not re.fullmatch(pattern, whole) or not re.fullmatch("[0-9]{2}", fraction):
-            raise ValueError
-        whole = whole.replace(group, "")
-    if not re.fullmatch("[0-9]{1,12}", whole):
-        raise ValueError
-    if sep and not re.fullmatch("[0-9]{1,2}", fraction):
-        raise ValueError
-    return audit.cents(whole + ("." + fraction if sep else ""))
+money = map_cod.money
 
 
 def normalize(role, values, args, spec):
@@ -104,7 +91,7 @@ def normalize(role, values, args, spec):
 
 
 def stage(role, data, spec, args, folder, meta, issues):
-    reader = csv.reader(io.StringIO(data.decode(spec["encoding"]), newline=""),
+    reader = csv.reader(io.StringIO(map_cod.decode_csv(data, spec["encoding"]), newline=""),
                         delimiter=spec["delimiter"], strict=True)
     expected = list(spec["columns"].values()) + spec["ignore"]
     try:
@@ -194,6 +181,8 @@ def preview(args, folder):
         if config:
             try:
                 stage(role, data, config[role], args, folder, meta, issues)
+            except map_cod.MappingError as exc:
+                issues.append(f"{role}: {exc}")
             except (ValueError, csv.Error):
                 issues.append(f"{role}: check encoding, quotes and the 10,000-record limit.")
     if len({meta["sha256"] for meta in sources.values()}) != len(HEADERS):

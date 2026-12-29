@@ -7,7 +7,7 @@
 <script src="/language.js" defer></script>
 <script src="/wizard.js" defer></script>
 <script src="/app.js" defer></script>
-<header><div><strong><span class="logo">✓</span> COD Settlement Auditor</strong><small>v1.0 Beta</small><select id="language" aria-label="Language · Langue · اللغة"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select></div></header>
+<header><div><strong><span class="logo">✓</span> COD Settlement Auditor</strong><small>v1.1 Beta</small><select id="language" aria-label="Language · Langue · اللغة"><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select></div></header>
 <main>
 <section class="intro"><div><h1>Review courier payments</h1><p>Compare cash-on-delivery records on this computer.</p></div>
 <button id="demo" type="button">Try a net example</button></section>
@@ -16,6 +16,7 @@
 <h2>1 · Choose your records</h2>
 <label>Review type<select id="mode">
 <option value="readiness">Check one CSV · what else do I need?</option>
+<option value="grossWizard">Gross · map orders and payments visually</option>
 <option value="gross">Gross · canonical orders and payments</option>
 <option value="mapped">Gross · CSV / XLSX with mapping JSON</option>
 <option value="net">Net · settlement by batch</option>
@@ -24,7 +25,7 @@
 <option value="invoice">EXPERIMENTAL · PDF arithmetic</option></select></label>
 <p id="hint"></p><div id="files"></div>
 <fieldset id="format" hidden disabled>
-<label>Encoding<select id="encoding" required><option value="">Choose…</option><option value="utf-8-sig">UTF-8 / BOM</option><option value="cp1252">Windows-1252</option><option value="cp1256">Windows-1256</option></select></label>
+<label>Encoding<select id="encoding" required><option value="">Choose…</option><option value="utf-8-sig">UTF-8 / BOM</option><option value="utf-16">UTF-16 with BOM</option><option value="cp1252">Windows-1252</option><option value="cp1256">Windows-1256</option></select></label>
 <label>Delimiter<select id="delimiter" required><option value="">Choose…</option><option value="comma">Comma</option><option value="semicolon">Semicolon</option><option value="tab">Tab</option></select></label>
 </fieldset>
 <fieldset id="paper" disabled hidden>
@@ -37,7 +38,7 @@
 </fieldset>
 <fieldset id="declarations">
 <h2>2 · Confirm the details</h2>
-<div class="pair"><label>Currency<input required id="currency" placeholder="MAD" pattern="[A-Z]{3}" maxlength="3"></label>
+<div class="pair"><label>Currency<input required id="currency" placeholder="USD" pattern="[A-Z]{3}" maxlength="3"></label>
 <label class="net">Month<input type="month" id="period" placeholder="YYYY-MM"></label></div>
 <label class="net">Evidence through month end<select id="coverage"><option value="">Select coverage</option><option value="complete">All orders, lines and payouts complete</option><option value="incomplete">Incomplete or uncertain</option></select></label>
 <label class="check"><input type="checkbox" id="confirmed" required><span id="basis"></span></label>

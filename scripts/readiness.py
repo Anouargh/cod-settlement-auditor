@@ -11,7 +11,7 @@ import audit_cod
 import map_cod
 import settle_cod
 
-ENCODINGS = ("utf-8-sig", "cp1252", "cp1256")
+ENCODINGS = map_cod.ENCODINGS
 DELIMITERS = {"comma": ",", "semicolon": ";", "tab": "\t"}
 LIMIT = 2 * 1024**2
 WAYBILL_LABELS = {
@@ -80,7 +80,7 @@ def checklist(header):
 def inspect(raw, encoding, delimiter):
     if encoding not in ENCODINGS or delimiter not in DELIMITERS or len(raw) > LIMIT:
         raise ValueError
-    reader = csv.reader(io.StringIO(raw.decode(encoding), newline=""),
+    reader = csv.reader(io.StringIO(map_cod.decode_csv(raw, encoding), newline=""),
                         delimiter=DELIMITERS[delimiter], strict=True)
     header = next(reader, [])
     if (not 2 <= len(header) <= 80 or len(set(header)) != len(header)
@@ -120,6 +120,9 @@ def main():
     try:
         with args.file.open("rb") as stream:
             report = inspect(stream.read(LIMIT + 1), args.encoding, args.delimiter)
+    except map_cod.MappingError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
     except (csv.Error, OSError, ValueError):
         print("Cannot inspect CSV. Check size, encoding, delimiter, unique headers and quoting.",
               file=sys.stderr)

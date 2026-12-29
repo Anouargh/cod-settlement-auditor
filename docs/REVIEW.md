@@ -15,3 +15,14 @@ For gross mapping choose gross.xlsx, fixtures/export-payments.tsv and fixtures/m
 
 5. **Independent flags** — In a copy of fixtures/settlement/payouts.csv change 200.00 to 231.00. Check the canonical net report for 1.00 excess, complete inputs, a monetary discrepancy and exit 2. Mark coverage incomplete and verify missing evidence blocks comparison. No calculated amount proves payment.
 6. **Privacy** — Use only synthetic files. Confirm that the local UI has no remote asset requests. Inspect reports before sharing. No named carrier format has been verified.
+
+## COD-010 review checklist
+
+- Verify the exact named release ZIP against the SHA-256 in its companion manifest, extract into a new private directory and run `sha256sum -c ../COD-Settlement-Auditor-v1.1.0-beta.manifest.txt` there, with the manifest one level above. The integrated archive preserves published presentation and CI files; its manifest lists the exact archive members. See provenance for the reviewed implementation commit.
+- Run `python -m unittest discover -s tests -p test_gross_editor.py` for 13 focused cases. Run the full suite above with optional dependencies. Do not count skips as verified.
+- Follow the [English walkthrough](../QUICKSTART.md) on Linux via `sh Start.command`. Expect USD 1,320 delivered and 1,290 remitted. Verify the first preview contains accepted rows and separate rejected references without totals. The confirmation button starts disabled. Re-enter currency or change a mapping and verify the old result disappears. Save the private mapping and check that replaying it with an unexpected column stops.
+- Repeat with a visible values-only sheet in French and UTF-16 tab exports in Arabic at 390 px. Workbook sheet changes and encoding changes must invalidate results. Numeric IDs, formulas and hidden columns must stop. Confirm that gross transfers retain the original payment ID separately from the order ID.
+- Test missing or wrong BOM, malformed UTF-16, mixed spaces, incomplete groups and extra decimals. Verify that unknown statuses or conflicting repeated IDs block the comparison, that exact repeats count once, and that a multiline ignored value cannot leak or shift a rejected reference.
+- Technical errors and JSON keys can remain in English. Windows and macOS, native packaging, hosted CI, bank records and real carrier exports are outside this local verification.
+
+Local evidence on Linux with Python 3.12.14 and Git 2.56.1: 164/164 tests passed (151 preserved and 13 added). Chromium exercised the visual gross editor with English CSV, French XLSX and Arabic BOM-marked UTF-16 tab text at 390 pixels. The synthetic USD result was 1,320.00 delivered, 1,290.00 remitted and 30.00 outstanding.

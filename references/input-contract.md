@@ -27,7 +27,7 @@ Outputs: audit.json with input SHA-256, row counts, accepted ID source line refe
 - Exact duplicates must not inflate totals; conflicts must be quarantined.
 - Order 0001 delivered for 200 with 200 remitted, 0002 delivered for 300 with nothing remitted, 0003 refused for 150: delivered 500, remitted 200, outstanding 300, face refused 150 (not loss).
 - Partial/overpayments must be per-order. Orphans and non-delivered remittances must be flagged.
-- Gross principal logic only. No validation against a bank, courier, real merchant data, tax rules or profit calculation. No XLSX support in this MVP.
+- Gross principal logic only. No validation against a bank, courier, real merchant data, tax rules or profit calculation. The CLI accepts CSV. The browser also offers restricted XLSX conversion.
 - This script reads in memory and limits input files to 20 MiB each and 100,000 rows each; larger exports need a separately tested streaming implementation.
 
 
@@ -35,4 +35,8 @@ The gross JSON version identifies the schema independently of the application re
 
 ## Custom source adapter
 
-Only the gross mapper accepts per-source legacy decoding. In each of `orders` and `remittances`, optional `encoding` defaults to `utf-8-sig` and accepts `cp1252` or `cp1256` by explicit choice. Configuration is always UTF-8 JSON. A UTF-8 BOM conflicts with either legacy selection. No encoding detection or recovery is attempted. Check exact spelling, case, unique headings and delimiter. The gross preview counts unrelated extra columns in `ignored_extra_columns`, omits their names and values and retains the declared mapping. Review every ignored column for possible financial evidence. See [review flags](../README.md#reading-results).
+Custom mapping accepts explicit per-source decoding. In each of `orders` and `remittances`, optional `encoding` defaults to `utf-8-sig` and accepts BOM-marked `utf-16`, `cp1252` or `cp1256` by explicit choice. Configuration is always UTF-8 JSON. A UTF-8 BOM conflicts with either legacy selection. No encoding detection or recovery is attempted. Check exact spelling, case, unique headings and delimiter. The gross preview counts unrelated extra columns in `ignored_extra_columns`, omits their names and values and retains the declared mapping. Review every ignored column for possible financial evidence. See [review flags](../README.md#reading-results).
+
+Gross mapping accepts optional `grouping` (default `none`). Choose the unused punctuation mark or the exact space character U+0020, U+00A0 or U+202F. Grouped values require a nonzero initial group of one to three digits, groups of three and exactly two decimals. Ungrouped numbers can have zero to two decimals. No mixing, trimming or exponent notation. UTF-16 accepts either byte order with its BOM, rejects malformed sequences and does not apply to canonical inputs.
+
+The [gross editor](../QUICKSTART.md) requires an explicit `ignore` list per source, including empty lists. The exact private mapping file includes these headers. Reports omit the list and preserve the original mapping hash. Older configurations without the list still accept extra columns with an ignored count. The editor accepts 4–80 short unique headers and up to 32 distinct order labels. It requires at least one record from each file. No raw ignored values are returned. For rejected records match the preview issue line to the original using source references. The local service validates and reconciles privately to find conflicts before releasing any comparison. Confirmation binds the original bytes, sheets, mapping and currency. With a workbook, use sources.json for original and converted hashes. A validated overpayment remains a review exception.

@@ -9,11 +9,15 @@ Choose the workflow from the evidence. Confirm gross versus net before processin
 
 ## Local browser option
 
-For interactive CSV or plain XLSX review, follow the [local interface guide](README.md#open-the-local-interface). Start `scripts/local_ui.py` with Python on the user's trusted computer only. Never forward the port or share the session URL. CSV works without optional packages. Excel requires openpyxl 3.1.5, a visible worksheet explicitly selected for each input, canonical headers or an explicit JSON mapping, and text IDs. Do not install dependencies without approval. For custom XLSX select a visible sheet and use a validated gross or net JSON mapping. Original and converted hashes are separate. The visual wizard accepts CSV only. Keep the actual reports and sources.json together privately. Match worksheet rows to CSV lines and distinguish original and converted hashes. Stop on fatal errors and resolve provisional exceptions. Close the tab and stop the server after review.
+For interactive CSV or plain XLSX review, follow the [local interface guide](README.md#open-the-local-interface). Start `scripts/local_ui.py` with Python on the user's trusted computer only. Never forward the port or share the session URL. CSV works without optional packages. Excel requires openpyxl 3.1.5, a visible worksheet explicitly selected for each input, canonical headers or an explicit mapping, and text IDs. Do not install dependencies without approval. For custom XLSX select a visible sheet and use the visual gross editor or a validated gross or net JSON mapping. Original and converted hashes are separate. The net visual wizard accepts delimited text only. Keep the actual reports and sources.json together privately. Match worksheet rows to CSV lines and distinguish original and converted hashes. Stop on fatal errors and resolve provisional exceptions. Close the tab and stop the server after review.
 
 ## EXPERIMENTAL · One text PDF invoice
 
 Follow the [invoice contract](references/invoice.md) in **EXPERIMENTAL · PDF arithmetic** or run `scripts/invoice.py`. Select the fixed six-column positioned table only for matching coordinates, or the explicit English or French pipe layout. Never infer columns from customer text. Require exact page structure, labels, month, currency, decimal and confirmation of full deliveries with delivery fees only. Stop on incomplete evidence or unexplained differences. A match checks document arithmetic only. Never create independent records from this source. Request original orders, adjustments and independent payout evidence. Do not expose personal fields or install the optional parser without approval.
+
+## Visual gross mapping
+
+Offer the [guided editor](QUICKSTART.md) for two sources before fees. Verify each column and ignore only unrelated data. Require explicit order status meanings, currency, period and gross basis. Select the exact decimal mark and grouping, including the precise space character. Review gross-preview.json and source references before confirmation. A blocked preview is never an audit. Keep saved mappings private. Do not assume any payment reached a bank.
 
 ## One courier CSV
 
@@ -33,7 +37,7 @@ Read `settlement.json`. Explain expected net, reported paid, outstanding and ove
 
 1. Read [input contract](references/input-contract.md). Confirm the order ID, event ID, currency, meaning of status, and whether payments are gross COD principal rather than net amounts after fees. If source headers differ, map them explicitly into separate canonical copies after agreeing on ambiguous fields. Never convert identifiers into numbers or infer a missing amount, currency, or status.
 2. For sensitive records use only the user's authorized local workflow. Do not send files, rows, or even audit logs to external models/services absent authorization. Use synthetic fixtures when testing. Never overwrite inputs.
-3. For noncanonical CSV, copy [the mapping example](fixtures/mapping.json) and confirm exact headers, encoding (utf-8-sig by default, cp1252 or cp1256 by explicit selection), delimiter and decimal separator per file, status translations, currency, major units and gross principal. Never guess. Stop for clarification if any setting is uncertain. Run locally in a fresh private directory, for example with the synthetic exports below.
+3. For noncanonical CSV, copy [the mapping example](fixtures/mapping.json) and confirm exact headers, encoding (utf-8-sig by default, utf-16 with BOM, cp1252 or cp1256 by explicit selection), delimiter and decimal separator per file, status translations, currency, major units and gross principal. Never guess. Stop for clarification if any setting is uncertain. Run locally in a fresh private directory, for example with the synthetic exports below.
 
 ```sh
 python scripts/map_cod.py --config fixtures/mapping.json --orders fixtures/export-orders.csv --remittances fixtures/export-payments.tsv --out-dir my-new-preview

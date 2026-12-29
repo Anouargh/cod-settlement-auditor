@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const token = location.hash.slice(1);
 history.replaceState(null, "", "/");
-const roles = {invoice:["pdf"], readiness:["source"], wizard:["orders","lines","payouts"], import:["orders","lines","payouts","config"], gross:["orders","remittances"], mapped:["orders","remittances","config"],
+const roles = {grossWizard:["orders","remittances"], invoice:["pdf"], readiness:["source"], wizard:["orders","lines","payouts"], import:["orders","lines","payouts","config"], gross:["orders","remittances"], mapped:["orders","remittances","config"],
                net:["orders","lines","payouts"]};
 const labels = {pdf:"Text PDF · up to 2 MiB", source:"One CSV or TSV file", orders:"Orders", remittances:"Gross remittances", config:"Mapping JSON",
                 lines:"Collections and deductions", payouts:"Reported payouts"};
@@ -43,7 +43,7 @@ async function post(path, data) {
 async function attachment(file) {
   if (!file || file.size > 2097152) throw Error("Select files up to 2 MiB each.");
   let type = file.name.split(".").pop().toLowerCase();
-  if (type === "tsv") type = "csv";
+  if (type === "tsv" || type === "txt") type = "csv";
   const bytes = new Uint8Array(await file.arrayBuffer());
   let str = "";
   for (let i=0; i<bytes.length; i+=8192) str += String.fromCharCode(...bytes.subarray(i,i+8192));
@@ -59,14 +59,17 @@ function configure() {
   $("currency").value="";
   $("period").value="";
   const mode = $("mode").value, visual=mode==="wizard", net = visual || mode === "net" || mode === "import";
-  wizard.init(visual);
+  const grossEditor=mode==="grossWizard";
+  wizard.init(visual||grossEditor,grossEditor);
+  $("confirmed").parentElement.hidden=grossEditor;
+  $("confirmed").required=!grossEditor;
   const check=mode==="readiness", pdf=mode==="invoice";
   $("paper").disabled=$("paper").hidden=!pdf;
   $("layout").value=$("mark").value=$("footerHint").textContent="";
   $("declarations").disabled=$("declarations").hidden=check;
   $("format").disabled=$("format").hidden=!check;
   $("encoding").value=$("delimiter").value="";
-  $("run").textContent=pdf?"Check arithmetic →":check?"Check evidence →":(visual||mode==="import")?"Preview import →":"Run review →";
+  $("run").textContent=pdf?"Check arithmetic →":check?"Check evidence →":(visual||grossEditor||mode==="import")?"Preview import →":"Run review →";
   $("files").replaceChildren();
   document.querySelectorAll(".net").forEach(el => {
     el.hidden = !net;
@@ -80,14 +83,14 @@ function configure() {
   $("coverage").value = "";
   $("basis").textContent = pdf ? "I checked the layout, full delivered COD and delivery fees only." : net ? "Collections are gross COD and payouts are net for this month." :
     "Remittances are gross COD before fees, in the same currency and export window.";
-  $("hint").textContent = pdf ? "Select the exact positioned table or a pipe layout. No scans. Arithmetic only, no payment verification." : check ? "Check the structure and see which records to request. No balances will be calculated." : visual ? "Select three CSVs, map the columns, then confirm the details." : mode === "import" ? "Three CSV or XLSX files and JSON. Select visible sheets and a separate payout statement." : mode === "mapped" ? "CSV or XLSX and JSON. Review the mapped records before using copies." :
+  $("hint").textContent = grossEditor ? "Choose orders and gross payments. Map both tabs, enter the currency and preview." : pdf ? "Select the exact positioned table or a pipe layout. No scans. Arithmetic only, no payment verification." : check ? "Check the structure and see which records to request. No balances will be calculated." : visual ? "Select three CSVs, map the columns, then confirm the details." : mode === "import" ? "Three CSV or XLSX files and JSON. Select visible sheets and a separate payout statement." : mode === "mapped" ? "CSV or XLSX and JSON. Review the mapped records before using copies." :
     "Canonical CSV or plain XLSX · 2 MiB per file. Use text for IDs.";
   for (const id of ["hint","basis","run"]) $(id).textContent=tr($(id).textContent);
   for (const role of roles[mode]) {
     const label = add($("files"),"label",labels[role]);
     const input = add(label,"input");
     input.type="file"; input.id=role; input.required=true;
-    input.accept=pdf?".pdf":role==="config"?".json":(check||visual)?".csv,.tsv":".csv,.tsv,.xlsx";
+    input.accept=pdf?".pdf":role==="config"?".json":(check||visual)?".csv,.tsv,.txt":".csv,.tsv,.txt,.xlsx";
     const holder = add($("files"),"div");
     input.onchange = async () => {
       if (demoActive) {
@@ -98,14 +101,15 @@ function configure() {
       resetDeclarations();
       holder.replaceChildren();
       if (check || pdf) return;
-      if (visual) { wizard.reset(role); return; }
+      if (visual || grossEditor) wizard.reset(role);
+      if (visual) return;
       const f = input.files[0];
       if (!f || !/\.xlsx$/i.test(f.name)) return;
       try {
         const result = await post("/sheets",await attachment(f));
         if (input.files[0] !== f || !input.isConnected) return;
         const select = add(add(holder,"label",tr(labels[role])+" · "+tr("Worksheet")),"select");
-        select.onchange=resetDeclarations;
+        select.onchange=()=>grossEditor?wizard.reset(role):resetDeclarations();
         select.id=role+"Sheet"; select.required=true;
         select.add(new Option(tr("Choose sheet…"),""));
         for (const name of result.sheets) select.add(new Option(name,name));
@@ -125,6 +129,10 @@ function details(label, data, open=false) {
 function render({report, reports}, currency, example) {
   clearResult();
   const raw = JSON.parse(reports[report]);
+  if (report === "gross-preview.json") {
+    showGrossPreview(raw,reports);
+    return;
+  }
   if (report === "import.json") {
     const root=$("result"), ready=raw.status==="ready_for_review";
     add(root,"span",ready?"Preview · confirmation required":"Provisional · import blocked",ready?"badge":"badge warn");
@@ -151,7 +159,7 @@ function render({report, reports}, currency, example) {
   const root = $("result"), warn = !r.review.inputs_complete;
   if (r.review.monetary_discrepancy) add(root,"span","Balance difference · review required","badge warn");
   add(root,"span",warn?"Input gaps · review exceptions":"Inputs complete within contract","badge"+(warn?" warn":""));
-  add(root,"h2",(example?tr("Synthetic example")+" · ":"")+tr(net?"Settlement":raw.preview_audit?"Mapping preview":"Gross audit")+" · "+currency);
+  add(root,"h2",(example?tr("Synthetic example")+" · ":"")+tr(net?"Settlement":raw.preview_audit && $("mode").value!=="grossWizard"?"Mapping preview":"Gross audit")+" · "+currency);
   if (r.review.monetary_discrepancy) add(root,"p","Check outstanding and excess amounts separately against payment records.");
   if (warn) add(root,"p","Only eligible records are compared. Resolve exceptions before relying on balances.");
   if (net) add(root,"p",r.assumptions.period+" · "+tr(r.assumptions.coverage==="complete"?"Full coverage declared":"Incomplete coverage"));
@@ -178,6 +186,7 @@ function render({report, reports}, currency, example) {
     const ignored=Object.values(raw.sources).reduce((n,v)=>n+v.ignored_extra_columns,0);
     if (ignored) add(root,"p",tr("Extra columns ignored. Check the mapping.")+" ("+ignored+")");
   }
+  if ($("mode").value==="grossWizard") wizard.offerSave(root);
   if (r.issues.some(i=>i.code==="overpayment")) add(root,"p","Check excess payments against the original references.");
   if (r.issues.length) details(tr("Review items")+" · "+r.issues.length+" (≤50)",r.issues.slice(0,50),warn);
   const pointers = {};
@@ -187,6 +196,40 @@ function render({report, reports}, currency, example) {
   }
   details("Row references · first 20 per file",pointers);
   downloads(reports);
+}
+function showGrossPreview(raw,reports) {
+  const root=$("result"), ready=raw.status==="ready_for_review";
+  add(root,"span",ready?"Preview · confirmation required":"Provisional · import blocked",ready?"badge":"badge warn");
+  add(root,"h2",tr("Mapping preview")+" · "+raw.currency);
+  add(root,"p","First 10 accepted rows per file. Check IDs and amounts against the originals.");
+  for (const [role,source] of Object.entries(raw.sources)) {
+    const orders=role==="orders";
+    add(root,"h3",labels[role]);
+    add(root,"p",tr("Mapped")+" "+source.rows.length+" · "+tr("Rejected")+" "+source.rejected+
+      " · "+tr("Ignored columns")+" "+source.ignored);
+    if (source.ignored) add(root,"p","Ignored columns are excluded. Check for missing financial evidence.");
+    const table=add(add(root,"div",undefined,"scroll"),"table");
+    const head=add(table,"tr");
+    for (const name of ["Line",orders?"Order ID":"Payment ID",orders?"Status":"Order ID","Amount"]) add(head,"th",name);
+    for (const row of source.rows.slice(0,10)) {
+      const line=add(table,"tr");
+      for (const value of [row.source_end_line,row.id,orders?tr(row.status[0].toUpperCase()+row.status.slice(1)):row.order_id,row.amount]) add(line,"td",value);
+    }
+  }
+  if (raw.issues.length) details("Review items",raw.issues.slice(0,50),true);
+  if (ready) {
+    const label=add(root,"label",undefined,"check");
+    const check=add(label,"input");
+    check.type="checkbox";check.id="grossBasis";
+    add(label,"span",tr("I confirm gross payments before fees, the same period and the displayed currency.")+" "+raw.currency);
+    const button=add(root,"button","Confirm and audit gross payments");
+    button.id="auditGross";button.disabled=true;
+    check.onchange=()=>{button.disabled=!check.checked;};
+    button.onclick=()=>{if(check.checked) submit(false,raw.confirmation);};
+    wizard.offerSave(root);
+  } else add(root,"p","No audit released. Check both files, IDs, amounts and status meanings.");
+  downloads(reports);
+  root.scrollIntoView({block:"start"});
 }
 function downloads(reports) {
   const root=$("result");
@@ -198,7 +241,7 @@ function downloads(reports) {
     urls.push(a.href);
     a.download=name;
   }
-  if (innerWidth<=850 || $("mode").value==="wizard") root.scrollIntoView();
+  if (innerWidth<=850 || ["wizard","grossWizard"].includes($("mode").value)) root.scrollIntoView();
 }
 function showReadiness(report) {
   clearResult();
@@ -240,8 +283,9 @@ async function submit(example,confirm) {
       if (current===revision) showReadiness(report);
       return;
     }
-    if (mode==="wizard") {
-      data.mode="import";
+    if (mode==="wizard" || mode==="grossWizard") {
+      if (mode==="wizard") data.mode="import";
+      else data.confirmed=!!confirm;
       data.files.config=await attachment(wizard.build());
       if (current!==revision) return;
     }
@@ -296,12 +340,12 @@ $("form").oninput=e=>{
 $("form").onsubmit=e=>{e.preventDefault();submit(demoActive);};
 $("demo").onclick=()=>{
   $("mode").value="net"; configure();
-  $("currency").value="MAD"; $("period").value="2026-01"; $("coverage").value="complete";
+  $("currency").value="USD"; $("period").value="2026-01"; $("coverage").value="complete";
   $("confirmed").checked=$("deductions").checked=true;
   const demo = {
-    orders:"order_id,status,amount,currency\n0001,delivered,300,MAD\n0002,refused,150,MAD",
-    lines:"event_id,batch_id,order_id,period,kind,amount,currency\nL1,B01,0001,2026-01,collection,300,MAD\nL2,B01,0001,2026-01,eligible_fee,30,MAD\nL3,B01,0001,2026-01,courier_paid_refund,40,MAD",
-    payouts:"payout_id,batch_id,period,amount,currency\nP1,B01,2026-01,200,MAD"
+    orders:"order_id,status,amount,currency\n0001,delivered,300,USD\n0002,refused,150,USD",
+    lines:"event_id,batch_id,order_id,period,kind,amount,currency\nL1,B01,0001,2026-01,collection,300,USD\nL2,B01,0001,2026-01,eligible_fee,30,USD\nL3,B01,0001,2026-01,courier_paid_refund,40,USD",
+    payouts:"payout_id,batch_id,period,amount,currency\nP1,B01,2026-01,200,USD"
   };
   for (const [key,content] of Object.entries(demo)) {
     const dt=new DataTransfer();
