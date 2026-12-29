@@ -1,8 +1,14 @@
 # COD Settlement Auditor v1.0 Beta
 
-**v1.0.0-beta · First release under the new name** · Python 3.10+ · [MIT](LICENSE) · [Français](#français) · [العربية](#العربية)
+**v1.0.0-beta · First release under the new name** · Python 3.10+ · [MIT](LICENSE)
 
 Compare cash-on-delivery orders with courier collections, fees, refunds and reported payouts on your computer. See which batches have money outstanding, which have excess payments and where records are missing. No account, hosted service or telemetry.
+
+## Example: find an outstanding $30.00
+
+The following **synthetic USD settlement** is reproducible with the sample files below. Collections of $300.00 less $30.00 in eligible fees and $40.00 in courier-paid refunds give $230.00 expected. The payout record reports $200.00, leaving **$30.00 outstanding** for review. The separate $150.00 refused order is not a financial loss estimate.
+
+![Synthetic USD example: $230.00 expected, $200.00 reported paid, $30.00 outstanding](docs/assets/settlement-usd.svg)
 
 ## Open the local interface
 
@@ -16,21 +22,9 @@ Extract the source ZIP on a trusted computer with Python installed. Launch from 
 
 The launchers ask your default browser to open the private loopback address. If necessary copy the entire printed address including the part after # into a browser on the same device. Keep the terminal open. Never forward the port or share the link. Refreshing clears access. Close the tab and press Ctrl+C in the terminal when finished. Nothing installs automatically.
 
-Select **Try a net example**. The synthetic statement reports 200.00 MAD paid. Collections of 300.00 less 30.00 fees and 40.00 courier-paid refunds give 230.00 expected, leaving **30.00 outstanding**. The refused order’s 150.00 face value is separate. The example and language changes reset file selections.
+Try the local interface in English, French or Arabic. Choose **Try a net example** for the built-in synthetic illustration, or choose **Net · settlement by batch** and load the three USD example files below. The built-in example uses its own test currency. Example and language changes reset file selections.
 
-![Synthetic settlement showing complete inputs and a 30.00 outstanding balance](docs/assets/auditor.png)
-
-### Français
-
-Extrayez le dossier et lancez `Start.cmd` sous Windows ou `sh Start.command` sous macOS ou Linux. Choisissez **Français**, puis **Essayer un exemple de règlement**. Le solde dû est de 30,00 MAD dans cette simulation. Avec un seul CSV, demandez la liste des pièces manquantes. Pour le net, fournissez commandes, opérations et versements indépendants du même mois dans une seule devise. Vérifiez séparément les trop-perçus. Conservez les rapports en privé. Aucun crédit bancaire n’est vérifié.
-
-### العربية
-
-<div dir="rtl">
-
-فك ضغط المجلد وشغّل <code>Start.cmd</code> على ويندوز أو <code>sh Start.command</code> على ماك ولينكس. اختر العربية ثم «جرّب مثالاً للتسوية». المبلغ المتبقي في المثال الافتراضي 30 درهمًا. إذا كان لديك ملف CSV واحد، افحص الأدلة الناقصة أولًا. لحساب الصافي استخدم سجلات الطلبات والحركات وكشف الدفعات المستقل لشهر واحد وعملة واحدة. راجع الفروق والدفعات الزائدة بشكل منفصل. حافظ على خصوصية التقارير. لا تتحقق الأداة من وصول الأموال إلى البنك.
-
-</div>
+**USD sample files:** [Orders](docs/examples/usd-net/orders.csv) · [Collections and deductions](docs/examples/usd-net/lines.csv) · [Reported payouts](docs/examples/usd-net/payouts.csv). Select currency `USD`, month `2026-01`, complete evidence coverage and the two relevant declarations. These files are fictional and contain no customer details. If using the original release ZIP, download these three documentation samples separately from the current repository.
 
 ## Choose the evidence you have
 
@@ -72,10 +66,10 @@ Canonical CSV always uses UTF-8 with optional BOM, comma delimiter and exact hea
 python scripts/map_cod.py --config fixtures/mapping.json --orders fixtures/export-orders.csv --remittances fixtures/export-payments.tsv --out-dir my-new-preview
 ```
 
-After inspecting a successful preview, compare its gross copies separately.
+After inspecting a successful preview, run the gross audit on its normalized copies. Replace `CURRENCY` with the exact three-letter code in the mapping configuration (no currency conversion is performed).
 
 ```sh
-python scripts/audit_cod.py --orders my-new-preview/orders.csv --remittances my-new-preview/remittances.csv --currency MAD --out-dir my-new-report
+python scripts/audit_cod.py --orders my-new-preview/orders.csv --remittances my-new-preview/remittances.csv --currency CURRENCY --out-dir my-new-report
 ```
 
 ## Compare net courier settlements separately
@@ -83,7 +77,7 @@ python scripts/audit_cod.py --orders my-new-preview/orders.csv --remittances my-
 [Settlement contract](references/settlement-contract.md) · [Custom import guide](references/net-import.md)
 
 ```sh
-python scripts/settle_cod.py --orders fixtures/settlement/orders.csv --lines fixtures/settlement/lines.csv --payouts fixtures/settlement/payouts.csv --currency MAD --period 2026-01 --basis gross-to-net --coverage complete --deductions eligible-fees-and-courier-refunds --out-dir local-reports
+python scripts/settle_cod.py --orders docs/examples/usd-net/orders.csv --lines docs/examples/usd-net/lines.csv --payouts docs/examples/usd-net/payouts.csv --currency USD --period 2026-01 --basis gross-to-net --coverage complete --deductions eligible-fees-and-courier-refunds --out-dir local-reports
 ```
 
 ## Privacy and review
