@@ -1,6 +1,6 @@
 # COD Settlement Auditor v1.1 Beta
 
-**v1.1.0-beta · Gross visual mapping** · Python 3.10+ · [MIT](LICENSE) · [Start with two USD sample files](QUICKSTART.md)
+**v1.1.0-beta · Windows x64 portable preview available** · Python 3.10+ for source edition · [MIT](LICENSE) · [Start with two USD sample files](QUICKSTART.md)
 
 Compare cash-on-delivery orders with courier collections, fees, refunds and reported payouts on your computer. See which batches have money outstanding, which have excess payments and where records are missing. No account, hosted service or telemetry.
 
@@ -21,6 +21,16 @@ For net settlement, fees and refunds are separate. In this independent synthetic
 **USD net sample files:** [Orders](docs/examples/usd-net/orders.csv) · [Collections and deductions](docs/examples/usd-net/lines.csv) · [Reported payouts](docs/examples/usd-net/payouts.csv). Choose **Net · settlement by batch**, USD, January 2026, complete evidence coverage and the two declarations. All examples are fictional; no bank receipt is verified.
 
 ## Open the local interface
+
+### Windows x64 portable beta
+
+[Download the Windows preview and SHA-256 checksum](https://github.com/Anouargh/cod-settlement-auditor/releases/tag/v1.1.0-beta-windows-preview). Extract the entire ZIP and open `CODSettlementAuditor.exe` inside the `CODSettlementAuditor` folder. Keep `_internal` next to it. Python is bundled; no separate installation is intended. This is an **unsigned portable preview, not an installer**. Do not bypass a Windows security warning. Try **Try a net example**, then click **Stop server**.
+
+![Native Windows synthetic gross mapping result showing USD 30 outstanding](docs/assets/windows-smoke.png)
+
+Native Windows CI passed 167 tests with one POSIX-only skip, plus the packaged browser smoke using a restricted application PATH. The project owner's Windows PC opened the preview and returned the correct synthetic net result ($230 expected, $200 reported paid, $30 outstanding). Python was already installed on that PC. Clean consumer PC without Python, real merchant exports and bank receipts remain unverified.
+
+### Python source edition
 
 [Download the v1.1 Beta source ZIP](https://github.com/Anouargh/cod-settlement-auditor/releases/download/v1.1.0-beta/COD-Settlement-Auditor-v1.1.0-beta.zip) · [SHA-256 manifest](https://github.com/Anouargh/cod-settlement-auditor/releases/download/v1.1.0-beta/COD-Settlement-Auditor-v1.1.0-beta.manifest.txt) · [Quick start](QUICKSTART.md). Python is required; this is not a native installer.
 

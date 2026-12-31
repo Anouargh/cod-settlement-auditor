@@ -68,3 +68,5 @@ pre,td,.card strong,input[type=month],#currency{direction:ltr;unicode-bidi:isola
 [dir=rtl] .logo{margin:0 0 0 6px}
 [dir=rtl] td:first-child,[dir=rtl] th:first-child{text-align:right}
 @media(max-width:550px){header small{display:none}header div{gap:5px}header strong{font-size:14px}#language{font-size:13px;padding:5px}.logo{display:none}}
+
+#stop{color:#122d42;padding:5px 9px}header div{flex-wrap:wrap;height:auto;min-height:70px;padding-block:10px}

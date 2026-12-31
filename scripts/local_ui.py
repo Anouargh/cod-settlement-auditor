@@ -130,7 +130,8 @@ def gross_result(data, reports):
                                  ("status", "order_id") if k in entry}))
             else:
                 rejected.append(dict(source_end_line=rec["source_end_line"], preview_line=rec["preview_line"]))
-        preview["sources"][role] = dict(rows=rows, ignored=source["ignored_extra_columns"],
+        preview["sources"][role] = dict(rows=rows, distinct_ids=len(accepted),
+                                         ignored=source["ignored_extra_columns"],
                                          rejected=source["rejected_rows"], rejected_references=rejected)
         for issue in issues:
             if issue["source"] != role:
@@ -165,7 +166,9 @@ def run(data, folder):
     if set(data["files"]) != set(roles):
         raise workbook.InputError("Supply exactly the required files.")
     out = folder / "reports"
-    command = [sys.executable, str(HERE / script), "--out-dir", str(out)]
+    command = ([sys.executable, "--engine", script] if getattr(sys, "frozen", False)
+               else [sys.executable, str(HERE / script)])
+    command.extend(["--out-dir", str(out)])
     lineage = {}
     config = {}
     if mode in ("mapped", "import") and any(f["type"] == "xlsx" for f in data["files"].values()):
@@ -259,7 +262,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if (not self.valid() or self.headers.get("Origin") != self.server.origin
-                or self.path not in ("/run", "/sheets", "/inspect", "/readiness", "/invoice")
+                or self.path not in ("/run", "/sheets", "/inspect", "/readiness", "/invoice", "/stop")
                 or not secrets.compare_digest(self.headers.get("X-Session", "").encode(),
                                               self.server.token.encode())
                 or self.headers.get("Content-Type") != "application/json"
@@ -270,7 +273,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(413)
         try:
             data = json.loads(self.rfile.read(int(sizes[0])).decode("utf-8"))
-            if self.path == "/invoice":
+            if self.path == "/stop":
+                if data != {"stop": True}:
+                    return self.reply(400)
+                self.server.stopping = True
+                result = {"stopping": True}
+            elif self.path == "/invoice":
                 if data["type"] != "pdf" or data["confirmed"] is not True:
                     raise workbook.InputError("Choose a PDF and confirm full deliveries.")
                 result = invoice.inspect(attachment(data), data["layout"], data["decimal"],
@@ -308,15 +316,22 @@ def server():
     return http
 
 
-if __name__ == "__main__":
+def serve(open_browser=False):
     with server() as http:
         print(f"Open {http.origin}/#{http.token} in your browser. Press Ctrl+C to stop.", flush=True)
-        if sys.argv[1:] == ["--open"]:
+        if open_browser:
             import threading
             import webbrowser
             threading.Thread(target=webbrowser.open, args=(f"{http.origin}/#{http.token}",),
                              daemon=True).start()
         try:
-            http.serve_forever()
+            http.stopping = False
+            http.timeout = 0.5
+            while not http.stopping:
+                http.handle_request()
         except KeyboardInterrupt:
             pass
+
+
+if __name__ == "__main__":
+    serve(sys.argv[1:] == ["--open"])

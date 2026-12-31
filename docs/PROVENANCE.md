@@ -1,11 +1,23 @@
-# Provenance and scope
+# Source provenance
 
-COD Settlement Auditor continues CSV Audit Cleaner under the original 2026 Anouargh MIT license. The earlier public work is preserved at [CSV Audit Cleaner](https://github.com/Anouargh/csv-audit-cleaner), including [v0.6.0-beta](https://github.com/Anouargh/csv-audit-cleaner/releases/tag/v0.6.0-beta) (commit 2a3adb06ad5cf7db89c078705f5945a2a84d6847). The relaunch is a first beta under the new name, not a claim of first-ever development.
+Public baseline [COD Settlement Auditor v1.1.0-beta](https://github.com/Anouargh/cod-settlement-auditor/releases/tag/v1.1.0-beta)
+at [db28788](https://github.com/Anouargh/cod-settlement-auditor/commit/db28788d6a2604a66860dc3508564e858c65fee4).
 
-The reviewed v1.0 source candidate commit was 6e85b42a0ad2ccc1ff92c586bd56ba9d86db2ce5, based on accepted local source 3380611dcd2dfa292c072aa3bfa179269223f7f8. The exact public v0.6 commit was unavailable to the development environment. On publication, the original release notes, PDF illustration and complete test dependency pins are preserved and only release metadata/documentation changes are made to the reviewed candidate. No prior public release or issue was removed.
+The named source asset COD-Settlement-Auditor-v1.1.0-beta.zip has SHA-256
+`871b8d115fea1f0e816c414a898feb2271ea218e362247ecb4532626c54b6b5e`.
+Use the release asset with its 83-file manifest. GitHub's automatic source
+archives can have different ZIP metadata. The gross audit JSON version
+0.1 identifies its schema. The Windows preview retains that schema.
 
-The local independent review passed all 151 tests and 13 additional synthetic checks; all 73 candidate archive members matched its manifest. Actual carrier compatibility remains unverified. No real merchant records are distributed. Linux launcher and three locales were checked in the development environment; Windows and macOS execution remains unverified. No native binaries, automatic installers, or financial certification are supplied.
-
-## v1.1 Beta integration
-
-The published tag `v1.0.0-beta` remains `094bf838397f0311f0d16f1a104a404328ab5398`. The pre-release main `96ec7149e042e52cf17a17dfc921c804288f9340` added the English USD presentation and example files only. The independently accepted local implementation is `3c4697528a05e0e160686fb3fbe3b9b933853127`, based on `6e85b42a0ad2ccc1ff92c586bd56ba9d86db2ce5`. The coordinator checked all archive members, preserved the current public CI and documentation history, retained the new USD net materials, and integrated the gross USD walkthrough and screenshots. The only subsequent executable-source change is the visible version label in index.html; all computational code and tests are byte-identical to the independently reviewed source. The release manifest records the exact packaged bytes, and the existing v1.0 tag and recruiting issue are preserved.
+Windows preview source was tested in private at commit
+`047e51a02ee71c862ed9f2da93b34dbd0cee1131` (tree
+`85ea83bbc103d1ef190154530ce499444c27d166`). The public source carries the
+same executable code, build scripts and tests; only documentation,
+the START-HERE text and native synthetic screenshot were updated.
+The verified private ZIP SHA-256 was
+`d6f493330fdc48875191324ebeb2b8c9c28f840136964af85f29514512552445`.
+The published ZIP SHA-256 is
+`2aa9e13e9f5d3887f3f327346e17b81a7c0d178e490cd04f2449be111ecdd9dc`;
+only START-HERE.txt differs. No provider certification or independent
+verification of payments is implied.
+See [Windows checks](WINDOWS.md) for build and review instructions.

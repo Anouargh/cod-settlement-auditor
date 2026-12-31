@@ -1,3 +1,13 @@
+# v1.1.0-beta Windows x64 portable preview
+
+- Bundled Python runtime, local browser UI and workers; no separate Python installation intended. Extract the entire portable folder. Unsigned beta, not a native installer.
+- Native Windows x64 CI: 167 tests passed, one POSIX-only skip; packaged smoke with restricted application PATH passed. Owner's Windows PC opened the app and reproduced the synthetic net example ($230 expected, $200 reported paid, $30 outstanding); Python was installed.
+- Public ZIP re-packaged from the verified private artifact: only START-HERE.txt updated for public use; all other 97 archive entries byte-identical, including executable and runtime. No rebuild.
+- Corrected source-test UTF-8 fixture; version/schema distinction, duplicate mapped-row vs distinct IDs, explicit launcher message when Python missing, and authenticated server stop.
+- Fresh consumer PC without Python, SmartScreen acceptance, macOS, carrier compatibility and actual payment verification remain UNVERIFIED. The examples are synthetic. See [Windows checks](docs/WINDOWS.md).
+
+---
+
 # v1.1.0-beta · Gross visual mapping
 
 - Visually map orders and gross remittances from CSV/TSV, BOM-marked UTF-16 text, and supported values-only Excel files without handwriting JSON. Review mapped rows and confirm exact input files before comparing.

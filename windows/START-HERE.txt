@@ -1,0 +1,12 @@
+COD Settlement Auditor | v1.1.0-beta Windows preview
+Extract the entire ZIP before opening CODSettlementAuditor.exe.
+Leave _internal next to it. Python is bundled; no separate installation intended.
+This is an unsigned x64 portable beta, not an installer. Verify SHA-256.
+If Windows raises a security warning, stop; do not bypass it.
+Keep the console open. If the browser does not open, use the private
+address in that window. Never share the address, reports or mappings.
+Try a net example first. Click Stop server when done.
+Real merchant export compatibility is UNVERIFIED. Keep any own records local.
+The comparison cannot prove money arrived. PDF is experimental.
+See LICENSE and Notices. PyInstaller bootloader exception and terms:
+https://pyinstaller.org/en/stable/license.html

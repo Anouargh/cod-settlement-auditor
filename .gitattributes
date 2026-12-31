@@ -1,1 +1,3 @@
+* -text
 fixtures/invoice/*.pdf binary
+Start.cmd -text

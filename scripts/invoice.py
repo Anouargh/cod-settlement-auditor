@@ -227,8 +227,9 @@ def inspect(raw, layout, decimal, currency, period):
             and currency in CURRENCIES and re.fullmatch(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])", period)):
         raise ValueError
     try:
-        proc = subprocess.run([sys.executable, "-I", "-B", str(Path(__file__).resolve()),
-                               "--worker", layout, decimal, currency, period],
+        command = ([sys.executable, "--pdf-worker"] if getattr(sys, "frozen", False)
+                   else [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--worker"])
+        proc = subprocess.run([*command, layout, decimal, currency, period],
                               input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               check=True, timeout=8)
         result = json.loads(proc.stdout)

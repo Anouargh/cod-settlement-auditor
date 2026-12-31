@@ -13,3 +13,13 @@
 - 164/164 tests passed in both implementation and independent review with no skips; the coordinator reran the same suite successfully. Five additional independent adverse test groups passed.
 - Synthetic browser evidence from the implementation: English CSV, French XLSX, Arabic UTF-16 tab export at mobile width. Independent HTTP tests and screenshots passed; independent graphical browser unavailable.
 - No actual carrier exports or bank records verified; Windows/macOS execution and hosted CI for this candidate not yet tested. Python 3.10+ is required.
+
+## Windows x64 portable preview (2026-12-31)
+
+Historical validation sections above describe their original scopes. Current
+preview: 168/168 Linux source tests; native Windows source run 167 passed,
+one POSIX-specific skip; packaged native browser smoke passed with restricted
+PATH. Personal Windows launch and synthetic net result verified by owner,
+whose computer already had Python. No merchant or clean consumer PC without
+Python trial, no SmartScreen/signing validation, no macOS native build.
+Published as beta by owner decision. No new paid service required.

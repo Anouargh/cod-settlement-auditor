@@ -46,7 +46,7 @@ class MappingTests(unittest.TestCase):
 
     def test_comma_and_multiline(self):
         self.config["orders"]["delimiter"] = ","
-        self.orders.write_text('Commande,État,Montant,Devise,Note\n0001,Livré,"200,10",MAD,"a\nb"\n')
+        self.orders.write_text('Commande,État,Montant,Devise,Note\n0001,Livré,"200,10",MAD,"a\nb"\n', encoding="utf-8")
         row = self.invoke(0)["sources"]["orders"]["records"][0]
         self.assertEqual(row, dict(source_end_line=3, preview_line=2, accepted_id="0001"))
 

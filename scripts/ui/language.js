@@ -20,6 +20,13 @@ I confirm gross payments before fees, the same period and the displayed currency
 Confirm and audit gross payments|Confirmer et vérifier les versements bruts|أكّد وراجع الدفعات الإجمالية
 Private mapping includes headings and status labels. Reuse in Gross with mapping JSON.|Le fichier privé contient les en-têtes et états. Réutilisez-le avec le mode brut JSON.|يتضمن الملف الخاص العناوين والحالات. استخدمه مع وضع الإجمالي JSON.
 No audit released. Check both files, IDs, amounts and status meanings.|Aucun bilan. Vérifiez les deux fichiers, les identifiants, les montants et les états.|لم يصدر تدقيق. راجع الملفين والمعرّفات والمبالغ ومعاني الحالات.
+Stop server|Arrêter le serveur|إيقاف الخادم
+Stop the local server and clear this page?|Arrêter le serveur local et effacer cette page ?|هل تريد إيقاف الخادم المحلي ومسح الصفحة؟
+Server stopped. Close this tab.|Serveur arrêté. Fermez cet onglet.|توقف الخادم. أغلق علامة التبويب.
+Mapped rows|Lignes associées|الصفوف المعيّنة
+Distinct payments|Versements distincts|الدفعات الفريدة
+Distinct orders|Commandes distinctes|الطلبات الفريدة
+Repeated rows count once per ID. Check the references.|Chaque identifiant répété est compté une fois. Vérifiez les références.|يُحسب كل معرّف مكرر مرة واحدة. تحقق من المراجع.
 Review courier payments|Vérifier les versements du transporteur|مراجعة دفعات شركة التوصيل
 Compare cash-on-delivery records on this computer.|Comparez les encaissements à la livraison sur cet ordinateur.|قارن سجلات الدفع عند الاستلام على هذا الجهاز.
 Try a net example|Essayer un exemple de règlement|جرّب مثالاً للتسوية

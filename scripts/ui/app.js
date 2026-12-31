@@ -205,8 +205,10 @@ function showGrossPreview(raw,reports) {
   for (const [role,source] of Object.entries(raw.sources)) {
     const orders=role==="orders";
     add(root,"h3",labels[role]);
-    add(root,"p",tr("Mapped")+" "+source.rows.length+" · "+tr("Rejected")+" "+source.rejected+
+    add(root,"p",tr("Mapped rows")+" "+source.rows.length+
+      " · "+tr(orders?"Distinct orders":"Distinct payments")+" "+source.distinct_ids+" · "+tr("Rejected")+" "+source.rejected+
       " · "+tr("Ignored columns")+" "+source.ignored);
+    if (source.rows.length>source.distinct_ids) add(root,"p","Repeated rows count once per ID. Check the references.");
     if (source.ignored) add(root,"p","Ignored columns are excluded. Check for missing financial evidence.");
     const table=add(add(root,"div",undefined,"scroll"),"table");
     const head=add(table,"tr");
@@ -371,3 +373,15 @@ function positionEditor() {
 }
 narrow.addEventListener("change",positionEditor);
 positionEditor();
+
+$("stop").onclick=async()=>{
+  if (!window.confirm(tr("Stop the local server and clear this page?"))) return;
+  try {
+    await post("/stop",{stop:true});
+    clearResult();
+    document.body.replaceChildren();
+    add(document.body,"p",tr("Server stopped. Close this tab."));
+  } catch (error) {
+    message("Fatal · no report",error.message,true);
+  }
+};
